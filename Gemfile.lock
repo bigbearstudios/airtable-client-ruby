@@ -1,13 +1,15 @@
 PATH
   remote: .
   specs:
-    airtable-client (0.1.0)
+    airtable_client (1.0.0)
+      ostruct
 
 GEM
   remote: http://www.rubygems.org/
   specs:
     diff-lcs (1.5.1)
     docile (1.4.1)
+    ostruct (0.6.1)
     rspec (3.4.0)
       rspec-core (~> 3.4.0)
       rspec-expectations (~> 3.4.0)
@@ -33,7 +35,7 @@ PLATFORMS
   ruby
 
 DEPENDENCIES
-  airtable-client!
+  airtable_client!
   rspec (= 3.4.0)
   simplecov (= 0.22.0)
 

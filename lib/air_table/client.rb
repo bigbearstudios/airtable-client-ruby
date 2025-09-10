@@ -3,139 +3,138 @@ require 'net/http'
 module AirTable
   
   ##
-  # Main client to allow the access to the bases / table data
+  # The AirTable client.
   class Client
-    class InvalidAPIKey < StandardError
-      def initialize(msg = 'AirTable::Client - Invalid APIKey')
-        super(msg)
-      end
-    end
 
-    class BaseIdOrTablesRequired < StandardError
-      def initialize(msg = 'AirTable::Client - A base_id or tables param is required when calling tables')
-        super(msg)
-      end
-    end
+    ##
+    # Creates a new client
+    def initialize(api_key = nil, adapter_class: AirTable::Adapters::NetHTTP, debug: false)
 
-    def initialize(api_key)
-      raise InvalidAPIKey if api_key.nil? || api_key.empty?
+      api_key = api_key || AirTable.api_key
 
-      @api_key = api_key
+      validate_api_key?(api_key)
 
       ##
-      # The cache of tables. Please see the details internal to the cache to understand the 
-      # current limitations on this caching system
-      @tables_cache = AirTable::Caches::TablesCache.new
+      # Is the client in debug mode?
+      @debug = debug      
+
+      ##
+      # The adapter which is used to process any requests
+      @adapater = adapter_class.new(api_key)
+
+      # Developer Notes
+      # The current todos:
+      # - Handle the @debug value...not sure what to debug at the moment but I'm sure it can be useful
+      # - Handle the caches. This can cache things like bases, tables (Maybe it needs to be options. E.g. cache_bases?)
+      # - Handle the responses better. E.g. We just look for 200 at the moment, this should handle retrying due to limits
+      # and throw errors where appropriate
     end
 
     ##
-    # Returns a [AirTable::ResourceCollection] of [AirTable::Resources::Base] objects. By default this
-    # will return a collection of all of the bases, this can be limited to 1000 only and then the offset can
-    # be used to fetch another 1000 more
+    # Returns a collection of Bases, by default this will return all bases but 1000 can be requested
+    # at a time by using paginate: true
+    # API Reference: https://airtable.com/developers/web/api/list-bases
     # @param max_records [Boolean] 
     def bases(offset: nil, paginate: false)
-      fetch_resources(AirTable::EndPoints.bases_meta, params: { offset: offset }, single_request: paginate) do |data, client|
-        AirTable::Resources::Base.new(data, client)
-      end
+      _get_and_build(
+        AirTable::EndPoints.bases,
+        AirTable::Builders::Base.new(client: self),
+        params: { offset: offset },
+        paginate: paginate
+      )
     end
 
     ##
-    # Returns a [AirTable::Collection::Resources] of [AirTable::Resources::Table] instances. This will get all
-    # of the table schemas which will be transformed into [AirTable::Resources::Table] instances, these instances
-    # will have a complete structure of the internal columns and can then be used to access the resources
-    # @param
+    # Returns a collection of Tables, by default this will return all table schemas
+    # API Reference: https://airtable.com/developers/web/api/get-base-schema
     def tables(base_id)
-      fetch_resources(AirTable::EndPoints.tables(base_id)) do |data, client|
-        AirTable::Resources::Table.new(data, base_id, client)
-      end
+      raise 'AirTable::Client#tables - A valid base_id[String] must be provided' if base_id.nil?
+
+      _get_and_build(
+        AirTable::EndPoints.tables(base_id),
+        AirTable::Builders::Table.new(self, base_id: base_id)
+      )
     end
 
     ##
-    # Returns a [AirTable::Resources::Table] instance. This due to a limitation on
-    # the API must be ran through the 'client.tables' call as the AirTable API doens't provide the functionality
-    # to query a single schema
-    def table(base_id, table_id, use_cache: false)
-      collection = @tables_cache.find(base_id) if use_cache
-      collection = tables(base_id) if collection.nil?
+    # Returns the base with the matching id. Please note this does a client side search through all of your
+    # bases as the AirTable API does not offer this functionality. This means that all bases will be loaded before
+    # they can be searched which depending on the number of bases can be slow. Its recommended if you just wish to
+    # get a table to use the `base_id` via #tables or #table
+    def base(base_id)
+      raise 'AirTable::Client#base - A valid base_id[String] must be provided' if base_id.nil?
 
-      collection.nil? ? nil : collection.find_by_id(table_id)
+      bases.find_by_id(base_id)
     end
 
-    # ##
-    # # Builds a table schema without querying AirTable
-    # def build_table
-      # Ideas for this method. It should allow you to build the schema within the code which will
-      # allow for th querying of items, or possibly the building of tables as well...
-    # end
+    ## 
+    # Returns a single Table object for a given base_id and the table_id. This is the same as calling
+    # tables(base_id).find_by_id(table_id) but acts as a useful helper method.
+    def table(base_id, table_id)
+      raise 'AirTable::Client#table - A valid base_id[String] must be provided' if base_id.nil?
+      raise 'AirTable::Client#table - A valid table_id[String] must be provided' if table_id.nil?
 
+      return tables(base_id).find_by_id(table_id)
+    end
+
+    ##
+    # Updates a table objects name, or description. This is a direct to API method for carrying
+    # out the update and will not update any tables already loaded into memory by this or any
+    # other client.
+    def update_table(base_id, table_id, name: nil, description: nil)
+      raise 'AirTable::Client#table - A valid base_id[String] must be provided' if base_id.nil?
+      raise 'AirTable::Client#table - A valid table_id[String] must be provided' if table_id.nil?
+
+      _patch(
+        AirTable::EndPoints.table(base_id, table_id), 
+        params: {
+          name: name,
+          description: description
+        }, 
+        remove_nil: true
+      )
+    end
 
     protected
 
-        ##
-    # Returns a [AirTable::ResourceCollection] which is filled with the objects returned from the AirTable API.
-    # @param - single_request [Boolean] should the request be ran only once, this is a hack around some end-points not supporting maxRecords
-    # 
-    def fetch_resources(end_point, params: {}, single_request: false, &block)
-      AirTable::Collections::Resources.new.tap do |collection|
-        loop do
-          response = _fetch(end_point.url, params)
-          break if response.nil? # TODO How to handle no response?
-
-          json_resources = response[end_point.reference]
-          offset = response['offset']
-
-          resources = json_resources.map { |data| block.yield(data, self) }
-
-          collection.send(:_add_resources, resources)
-          collection.send(:_set_offset, offset)
-          
-          # We can break from the loop if we the offset is nil / empty, there is no resources
-          # the limit has been reached (and its not -1)
-          break if offset.nil? || offset.empty? || resources.empty? || single_request
-        end
+    ##
+    # Validates the api_key which is passed. This will raise upon an invalid or empty api_key 
+    # being found
+    def validate_api_key?(api_key)
+      # TODO Add a check on the actual APIKey itself?
+      if api_key.nil? || api_key.empty?
+        raise 'AirTable::Client - Invalid APIKey. Please provide an api_key or set AirTable.api_key='
       end
     end
 
-    def _patch(url, body = {})
-      uri = URI.parse(url)
+    ##
+    # A recursive method which calls the underlying @adapter.get method using the url and params
+    # provided. The response will be ran through the provided builder and either returned
+    # or packaged into the provided collection and returned.
+    def _get_and_build(url, builder, paginate: false, params: {}, collection: nil)
+      json = @adapater.get(url, params)
+      offset = json['offset']
 
-      request = Net::HTTP::Patch.new(uri.path, headers)
-      request.body = body.to_json
-      response = Net::HTTP.start(uri.host, uri.port, :use_ssl => true) { |http| http.request(request) }
-      
-      response.status
+      # Build the collection, if nil a brand new collection will be created
+      collection = builder.build_array(json, collection: collection)
+      collection._set_offset(offset)
+
+      return collection if offset.nil? || offset.empty? || paginate === false
+      return _get_and_build(
+        url, 
+        builder,
+        params: params.merge({ offset: offset }),
+        paginate: paginate,
+        collection: collection
+      )
     end
 
     ##
-    # 
-    def _put(url, body = {} )
-      uri = URI.parse(url)
+    # Uses the underlying @adapter to call #patch with the url and the given params.
+    def _patch(url, params: {}, remove_nil: false)
+      params = params.reject { |v| v.nil? } if remove_nil
 
-      request = Net::HTTP::Put.new(uri.path, headers)
-      request.body = body.to_json
-      response = Net::HTTP.start(uri.host, uri.port, :use_ssl => true) { |http| http.request(request) }
-      
-      JSON.parse(response.body)
-    end
-
-    ##
-    # Fetches data using the NET::HTTP library. All errors will bubble up for the
-    # developer to catch
-    def _fetch(url, query_params = {})
-      uri = URI.parse(url)
-      uri.query = URI.encode_www_form(query_params)
-
-      request = Net::HTTP::Get.new(uri.to_s, headers)
-      response = Net::HTTP.start(uri.host, uri.port, :use_ssl => true) { |http| http.request(request) }
-
-      JSON.parse(response.body)
-    end
-
-    def headers(optional_headers = {})
-      optional_headers.merge({ 
-        'Content-Type': 'application/json',
-        'Authorization': "Bearer #{@api_key}"
-      })
+      @adapater.patch(url, params)
     end
   end
 end

@@ -6,6 +6,11 @@
           "primaryFieldId": "fldR4xeexmAAwxEun",
           "fields": [
               {
+                "type": "singleLineText",
+                "id": "fldR4x564mAAwxEun",
+                "name": "Name"
+              },
+              {
                   "type": "singleLineText",
                   "id": "fldR4xeexmAAwxEun",
                   "name": "Single Line Text"
