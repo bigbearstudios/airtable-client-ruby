@@ -9,34 +9,49 @@ module AirTable
 
       def initialize(api_key)
         @api_key = api_key
+
+        validate_api_key?(api_key)
       end
 
       ##
       # Runs a single get request against the url with the provided params
       def get(url, query_params)
-        raise 'AirTable::Adapters::Adapter#get - override required'
+        raise AirTable::Errors::NotImplementedError
       end
 
       ##
       # Runs a single patch request against the url with the provided params
       def patch(url, params)
-        raise 'AirTable::Adapters::Adapter#patch - override required'
+        raise AirTable::Errors::NotImplementedError
       end
 
       ##
       # Runs a single post request against the url with the provided params
       def post(url, params)
-        raise 'AirTable::Adapters::Adapter#post - override required'
+        raise AirTable::Errors::NotImplementedError
       end
 
       protected
 
-      def _validate_response(response_code, response_body)
+      ##
+      # Validates the api_key which is passed. This will raise upon an invalid or empty api_key 
+      # being found
+      def validate_api_key?(api_key)
+        # TODO Add a check on the actual APIKey itself?
+        if api_key.nil? || api_key.empty?
+          raise AirTable::Errors::InvalidAPIKeyError
+        end
+      end
+
+      def handle_response_code(response_code)
         # TODO
+        # Handle other response codes. See Constants::StatusCodes
         # Handle retries
         # Handle rate limiting
+        #
+        return true if response_code === '200'
 
-        raise "AirTable::Adapters::Adapter#_validate_and_parse_response - Bad Response: #{response_code}, #{response_body}" unless response_code === '200'
+        # raise "AirTable::Adapters::Adapter#_validate_and_parse_response - Bad Response: #{response_code}, #{response_body}" unless response_code === '200'
       end
     end
   end 

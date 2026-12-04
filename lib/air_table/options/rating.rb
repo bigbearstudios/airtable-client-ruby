@@ -2,7 +2,7 @@ module AirTable
   module Options
     class Rating
 
-      DEFAULT_COLOR = AirTable::Colors::YELLOW_BRIGHT
+      DEFAULT_COLOR = AirTable::Constants::Colors::YELLOW_BRIGHT
       DEFAULT_ICON = 'star'
       DEFAULT_MAX = 0
 

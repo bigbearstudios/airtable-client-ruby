@@ -16,9 +16,13 @@ module AirTable
         @permission_level = permission_level
 
         ##
-        # The tables of the base. Note this is empty until they have been
-        # requested
+        # The tables of the base. This is empty until they have been requested
         @tables = AirTable::Collections::Tables.new
+
+        # unless id.nil?
+        #   raise Errors::InvalidPermissionError unless AirTable::Internal::Validators.is_valid_permission?(@permission_level)
+        # end
+        # raise Errors::InvalidName unless 
       end
 
       def allows?(permission)

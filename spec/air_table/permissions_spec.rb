@@ -2,24 +2,24 @@
 
 require 'spec_helper'
 
-RSpec.describe AirTable::Permissions do
+RSpec.describe AirTable::Constants::Permissions do
   describe '::NONE' do
-    it { expect(AirTable::Permissions::NONE).to eq('none') }
+    it { expect(described_class::NONE).to eq('none') }
   end
 
   describe '::READ' do
-    it { expect(AirTable::Permissions::READ).to eq('read') }
+    it { expect(described_class::READ).to eq('read') }
   end
 
   describe '::COMMENT' do
-    it { expect(AirTable::Permissions::COMMENT).to eq('comment') }
+    it { expect(described_class::COMMENT).to eq('comment') }
   end
 
   describe '::EDIT' do
-    it { expect(AirTable::Permissions::EDIT).to eq('edit') }
+    it { expect(described_class::EDIT).to eq('edit') }
   end
 
   describe '::CREATE' do
-    it { expect(AirTable::Permissions::CREATE).to eq('create') }
+    it { expect(described_class::CREATE).to eq('create') }
   end
 end

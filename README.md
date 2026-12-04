@@ -129,27 +129,26 @@ or via a Ruby on Rails initalizer. E.g. Using a global APIKey:
 ### Classes
 
 <details>
+  <summary>Bases</summary>
 
-<summary>Bases</summary>
+  #### AirTable::Models::Base
 
-#### AirTable::Models::Base
+  The base class abstracts all functionality required for the AirTable Base model.
 
-The base class abstracts all functionality required for the AirTable Base model.
+  ##### Attributes
 
-##### Attributes
+  - id: The id of the base, this will always be present once a base is saved
+  - name: The name of the base
+  - permission_level: The AirTable::Permissions value for the given base permission level for the requested APIKey
 
-- id: The id of the base, this will always be present once a base is saved
-- name: The name of the base
-- permission_level: The AirTable::Permissions value for the given base permission level for the requested APIKey
+  ##### Methods
 
-##### Methods
-
-- tables: Requests the tables which belong to this base
-- allows?(permission): Returns true / false if the passed permission is allowed
-- read?: Returns true if read access (or above) is available
-- edit?: Returns true if edit access (or above) is available
-- create?: Returns true if create access (or above) is available
-- comment?: Returns true if comment access (or above) is available
+  - tables: Requests the tables which belong to this base
+  - allows?(permission): Returns true / false if the passed permission is allowed
+  - read?: Returns true if read access (or above) is available
+  - edit?: Returns true if edit access (or above) is available
+  - create?: Returns true if create access (or above) is available
+  - comment?: Returns true if comment access (or above) is available
 
 </details>
 
@@ -348,36 +347,40 @@ Below is a quick overview of why the library does what it does, looks how it loo
 
 This library attempts to bring typed access to the AirTable API. It does this by defining classes for all of the field types, plus resource types. Examples of these can be found in the [Class Structure](#class-structure) section below. This is coupled with the use of the AirTable Table Schemas to allow full read access to Tables / Types without needing to define your own classes unless additional functionality is required while still retaining the type safety / validation of AirTable itself.
 
+### Forking & Issues
+
+Before forking this library to add additional possibly project specific functionality, please make an issue and specify what the required functionality you are looking to achieve would look like. The reason this is suggested is that many times there is useful project specfic functionality which can be made in a generic way which will benefit both the library and the developers who use it.
+
 ### API Support & Roadmap
 
-#### API Support
+#### API Supported Endpoints
 
 The following end-points should have full support via the AirTable Client Library. Each end-point specifies the permission level required to use the end-point.
 
-### Bases
+##### Bases
 
 - List Bases - Requires: `schema.bases:read`
 - List Schemas - Requires: `schema.bases:read`
 - ~~Create Base - Requires: `	schema.bases:write`~~
 
-### Tables
+##### Tables
 
 - Update Table - Requires: `schema.bases:write`
 - ~~Create Table - Requires: `schema.bases:write`~~
 
-### Comments
+##### Comments
 
 - ~~List Comments - Requires: `data.recordComments:read`~~
 - ~~Update Comments - Requires: `data.recordComments:write`~~
 - ~~Create Comments - Requires: `data.recordComments:write`~~
 - ~~Destroy Comments - Requires: `data.recordComments:write`~~
 
-### Fields
+##### Fields
 
 - ~~Update Field - Requires: `schema.bases:write`~~
 - ~~Create Field - Requires: `schema.bases:write`~~
 
-### Records
+##### Records
 
 - ~~List Records - Requires: `data.records:read`~~
 - ~~Get Record - Requires: `data.records:read`~~
@@ -389,18 +392,18 @@ The following end-points should have full support via the AirTable Client Librar
 - ~~Sync CSV Data - Requires: `data.records:write`, `schema.bases:write`~~
 - ~~Upload Attachement - Requires: `data.records:write`~~
 
-### Non-supported Endpoints
+#### API Non-supported Endpoints
 
 All of the following end-points aren't currently supported by the client. Webhook management might be added if there is enough requests and Enterprise end-points could be added if I (Stuart) ever gets access to an Enterprise key to perform some testing.
 
-#### Webhooks
+##### Webhooks
 
 - List Webhooks - Requires: `webhook:manage`
 - List Webhook Payloads - Requires: [Webhook Authorization](https://airtable.com/developers/web/api/webhooks-overview#authorization)
 - Create a Webhook - Requires: Requires: [Webhook Authorization](https://airtable.com/developers/web/api/webhooks-overview#authorization)
 - Destory a Webhook - Requires: `webhook:manage`
 
-#### Enterprise
+##### Enterprise
 
 - Views
 - Permissions
@@ -416,7 +419,7 @@ All of the following end-points aren't currently supported by the client. Webhoo
 
 ### Class Structure
 
-Below is the classes which are exposed by the AirTable module. Each of these should be a direct representation of a AirTable Model, such as the [Table Model](https://airtable.com/developers/web/api/model/table-model) although some liberty has been taken in places to make things consistant.
+Below is the classes which are exposed by the AirTable module. Each of these should be a direct representation of a AirTable Model, such as the [Table Model](https://airtable.com/developers/web/api/model/table-model) although some liberty has been taken in places to make things consistent within the library.
 
 #### Collections
 

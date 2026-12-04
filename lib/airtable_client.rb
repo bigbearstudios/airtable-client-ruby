@@ -4,11 +4,15 @@ require 'air_table/adapters/adapter' # Base class
 require 'air_table/adapters/net_http'
 
 # Constants
-require 'air_table/colors'
-require 'air_table/end_points'
-require 'air_table/icons'
-require 'air_table/permissions'
-require 'air_table/status_codes'
+require 'air_table/constants/colors'
+require 'air_table/constants/end_points'
+require 'air_table/constants/icons'
+require 'air_table/constants/permissions'
+require 'air_table/constants/status_codes'
+require 'air_table/constants/timezones'
+
+# Errors
+require 'air_table/errors/all'
 
 # Internal
 
@@ -61,6 +65,7 @@ require 'air_table/options/checkbox_icon'
 require 'air_table/options/choice'
 require 'air_table/options/date_format'
 require 'air_table/options/duration_format'
+require 'air_table/options/formula_result'
 require 'air_table/options/rating'
 require 'air_table/options/time_format'
 

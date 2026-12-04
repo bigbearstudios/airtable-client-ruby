@@ -3,6 +3,11 @@
 require 'spec_helper'
 
 RSpec.describe AirTable::Internal::Utilities do
+
+  describe '#find_or_default_from_hash' do
+    
+  end
+
   describe '#stringify_hash_keys' do
     it 'should convert symbol keys to strings' do
       expect(described_class.stringify_hash_keys({ key: 'value' })).to eq({'key' => 'value'})
@@ -29,11 +34,25 @@ RSpec.describe AirTable::Internal::Utilities do
 
   describe '#symbolize_hash_keys' do
     it 'should convert string keys to symbols' do
-      expect(described_class.symbolize_hash_keys({ 'key': 'value' })[:key]).to eq('value')
+      new_hash = described_class.symbolize_hash_keys({ 'key': 'value' })
+      expect(new_hash[:key]).to eq('value')
     end
 
     it 'should keep symbols as symbols' do
-      expect(described_class.symbolize_hash_keys({ key: 'value' })[:key]).to eq('value')
+      new_hash = described_class.symbolize_hash_keys({ key: 'value' })
+      expect(new_hash[:key]).to eq('value')
+    end
+
+    context 'with deep param = true' do
+      it 'should convert string keys to symbols' do
+        new_hash = described_class.symbolize_hash_keys({ 'key': { 'key': 'value' } }, deep: true)
+        expect(new_hash[:key][:key]).to eq('value')
+      end
+
+      it 'should keep symbols as symbols' do
+        new_hash = described_class.symbolize_hash_keys({ key: { key: 'value' } }, deep: true)
+        expect(new_hash[:key][:key]).to eq('value')
+      end
     end
   end
 

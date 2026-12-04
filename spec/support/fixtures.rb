@@ -1,3 +1,17 @@
+module Fixtures 
+  def fixture_valid_api_key
+    'abbbbccccddddeeefff12345'
+  end
+
+  def fixture_valid_base_json
+    {
+      'id' => 'id',
+      'name' => 'Name',
+      'permissionLevel' => 'none'
+    }
+  end
+end
+
 # module Fixtures
 #   def create_test_table
 #     base = AirTable::Resources::Base.new(load_base_schema_fixture)

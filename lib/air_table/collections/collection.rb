@@ -42,7 +42,7 @@ module AirTable
 
         # TODO Add a ! version of this which does like rails
         @models.find { |resource| resource.id === id }.tap do |found|
-          raise "AirTable::Collections::Collection - Resource could not be found with the id: #{id}" if found.nil?
+          raise AirTable::Errors::ResourceNotFound.new(id) if found.nil?
         end
       end
 

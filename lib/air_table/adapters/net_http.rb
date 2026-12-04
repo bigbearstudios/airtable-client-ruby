@@ -3,26 +3,23 @@ module AirTable
     class NetHTTP < AirTable::Adapters::Adapter
 
       def get(url, query_params = {})
-        uri = _create_uri(url, query_params)
+        uri = _build_uri(url, query_params)
 
         request = Net::HTTP::Get.new(uri, _required_headers)
         response = Net::HTTP.start(uri.host, uri.port, :use_ssl => true) { |http| http.request(request) }
 
-        _validate_response(response.code, response.body)
+        response = handle_response_code(response.code)
 
         JSON.parse(response_body)
       end
 
       def patch(url, body = {}, query_params: {})
-        uri = _create_uri(url, query_params)
+        uri = _build_uri(url, query_params)
 
-        request = Net::HTTP::Patch.new(uri.path, _required_headers).tap do |r|
-          r.body = body.to_json
-        end
-
+        request = Net::HTTP::Patch.new(uri.path, _required_headers).tap { |r| r.body = body.to_json }
         response = Net::HTTP.start(uri.host, uri.port, :use_ssl => true) { |http| http.request(request) }
 
-        _validate_response(response.code, response.body)
+        handle_response_code(response.code)
 
         return true
       end
@@ -38,7 +35,7 @@ module AirTable
 
       ##
       # 
-      def _create_uri(url, query_params = nil)
+      def _build_uri(url, query_params = nil)
         URI.parse(url).tap do |uri|
           uri.query = URI.encode_www_form(query_params.compact) unless query_params.nil?
         end

@@ -5,11 +5,7 @@ module AirTable
       TYPE_REFERENCE = 'bases'
 
       def build_array(json, collection: nil)
-        (collection || AirTable::Collections::Bases.new).tap do |c|
-          json[TYPE_REFERENCE].each do |d|
-            c << build_single(d)
-          end
-        end
+        _build_array(json, collection || AirTable::Collections::Bases.new, TYPE_REFERENCE)
       end
 
       def build_single(json)

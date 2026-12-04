@@ -1,7 +1,0 @@
-{
-  "bases": [{
-    "id": "base_000005",
-    "name": "Test Base",
-    "permissionLevel": "create"
-  }]
-}

@@ -8,11 +8,8 @@ module AirTable
 
     ##
     # Creates a new client
-    def initialize(api_key = nil, adapter_class: AirTable::Adapters::NetHTTP, debug: false)
-
+    def initialize(api_key = nil, adapter_class: nil, debug: false)
       api_key = api_key || AirTable.api_key
-
-      validate_api_key?(api_key)
 
       ##
       # Is the client in debug mode?
@@ -20,7 +17,7 @@ module AirTable
 
       ##
       # The adapter which is used to process any requests
-      @adapater = adapter_class.new(api_key)
+      @adapater = (adapter_class || AirTable::Adapters::NetHTTP).new(api_key)
 
       # Developer Notes
       # The current todos:
@@ -32,12 +29,12 @@ module AirTable
 
     ##
     # Returns a collection of Bases, by default this will return all bases but 1000 can be requested
-    # at a time by using paginate: true
+    # at a time by using paginate: true and passing an offset from the returned collection
     # API Reference: https://airtable.com/developers/web/api/list-bases
     # @param max_records [Boolean] 
     def bases(offset: nil, paginate: false)
       _get_and_build(
-        AirTable::EndPoints.bases,
+        AirTable::Constants::EndPoints.bases,
         AirTable::Builders::Base.new(client: self),
         params: { offset: offset },
         paginate: paginate
@@ -51,7 +48,7 @@ module AirTable
       raise 'AirTable::Client#tables - A valid base_id[String] must be provided' if base_id.nil?
 
       _get_and_build(
-        AirTable::EndPoints.tables(base_id),
+        AirTable::Constants::EndPoints.tables(base_id),
         AirTable::Builders::Table.new(self, base_id: base_id)
       )
     end
@@ -86,7 +83,7 @@ module AirTable
       raise 'AirTable::Client#table - A valid table_id[String] must be provided' if table_id.nil?
 
       _patch(
-        AirTable::EndPoints.table(base_id, table_id), 
+        AirTable::Constants::EndPoints.table(base_id, table_id), 
         params: {
           name: name,
           description: description
@@ -98,24 +95,14 @@ module AirTable
     protected
 
     ##
-    # Validates the api_key which is passed. This will raise upon an invalid or empty api_key 
-    # being found
-    def validate_api_key?(api_key)
-      # TODO Add a check on the actual APIKey itself?
-      if api_key.nil? || api_key.empty?
-        raise 'AirTable::Client - Invalid APIKey. Please provide an api_key or set AirTable.api_key='
-      end
-    end
-
-    ##
     # A recursive method which calls the underlying @adapter.get method using the url and params
     # provided. The response will be ran through the provided builder and either returned
     # or packaged into the provided collection and returned.
     def _get_and_build(url, builder, paginate: false, params: {}, collection: nil)
       json = @adapater.get(url, params)
+
       offset = json['offset']
 
-      # Build the collection, if nil a brand new collection will be created
       collection = builder.build_array(json, collection: collection)
       collection._set_offset(offset)
 
